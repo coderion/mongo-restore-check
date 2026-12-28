@@ -1,0 +1,105 @@
+# Complete example. All hosts, names and values are fictional.
+mongo-restore-check:
+  mode: scheduled              # run-once | scheduled (lowercase)
+  schedule: "0 0 3 * * SUN"    # Spring cron: second minute hour day month weekday
+  # schedule-zone: Europe/Warsaw
+  report-dir: ./reports
+  # keep-reports: 100            # keep the 100 newest reports and delete older ones (0 = keep all)
+  # allow-empty: true            # accept a backup without collections; by default it fails
+  # run-on-startup: true
+
+  # web:                         # history of runs in the browser at /ui (scheduled mode only)
+  #   enabled: true
+  #   auth:                      # optional login (HTTP Basic), off by default
+  #     enabled: true
+  #     username: admin
+  #     password-from-env: UI_PASSWORD   # env var holding the password; put TLS in front of it
+
+  source:
+    type: http                 # local | s3 | http | sftp
+    url: https://backup.example.com/db-latest.archive.gz   # may contain {date}, e.g. db-{date}.archive.gz
+    auth:
+      header: Authorization
+      value-from-env: BACKUP_TOKEN                   # the env var holds the full header value, e.g. "Bearer abc"
+    checksum-url: https://backup.example.com/db-latest.archive.gz.sha256
+    max-age: 26h
+    max-size: 20GB
+    download-timeout: 2h
+
+  # source:                    # S3 / MinIO
+  #   type: s3
+  #   bucket: example-backups
+  #   prefix: mongodb/daily/
+  #   pattern: "*.archive.gz"        # glob, or regex:<expr>
+  #   region: eu-central-1
+  #   endpoint: https://minio.example.com   # optional, for S3-compatible stores
+  #   path-style-access: true
+  #   checksum-suffix: .sha256               # sidecar object next to the backup
+  #   max-age: 26h
+
+  # source:                    # SFTP
+  #   type: sftp
+  #   host: backup.example.com
+  #   username: restore-check
+  #   remote-dir: /backups/mongodb
+  #   pattern: "*.archive.gz"
+  #   private-key-file-from-env: SFTP_KEY_FILE   # env var holding the PATH of the private key
+  #   known-hosts-file: /config/known_hosts      # the server's host key is verified against it
+  #   checksum-suffix: .sha256
+  #   max-age: 26h
+
+  # source:                    # local directory or network share
+  #   type: local
+  #   path: /var/backups/mongodb
+  #   pattern: "*.archive.gz"
+  #   max-age: 26h
+
+  # Backups encrypted with age (works with every source type; the copy is decrypted into docker.work-dir):
+  # source:
+  #   type: local
+  #   path: /var/backups/mongodb
+  #   pattern: "*.archive.gz.age"
+  #   decryption:
+  #     identity-file-from-env: AGE_IDENTITY_FILE   # env var holding the PATH of the age identity (private key) file
+
+  targets:
+    - name: production
+      image: mongo:8.0
+      # server-args: ["--wiredTigerCacheSizeGB", "2"]     # extra arguments of mongod
+      # startup-timeout: 2m
+      # restore-timeout: 2h
+      # jobs: 4                                           # parallel collections and insertion workers
+      # restore-args: ["--maintainInsertionOrder"]        # extra arguments of mongorestore
+    - name: upgrade-candidate
+      image: mongo:8.2
+
+  checks:
+    - collection: clinic.patients      # database.collection
+      min-documents: 1000
+      max-drop-percent: 20             # compared with the previous successful run
+    - collection: clinic.visits
+      freshness-field: visitedAt
+      freshness-max-age: 48h
+    - name: no visits without a patient
+      collection: clinic.visits
+      pipeline: >-
+        [{"$lookup": {"from": "patients", "localField": "patientId", "foreignField": "_id", "as": "p"}},
+         {"$match": {"p": {"$size": 0}}},
+         {"$count": "orphans"}]
+      expect: "= 0"
+    - validate: true                   # run "validate" on every restored collection
+      indexes: ["clinic.visits:visits_patient"]
+
+  notify:
+    google-chat-webhook-env: GCHAT_WEBHOOK
+    # slack-webhook-env: SLACK_WEBHOOK
+    # webhook:
+    #   url-env: REPORT_WEBHOOK
+    #   authorization-env: REPORT_WEBHOOK_AUTH
+    # email:
+    #   host: smtp.example.com
+    #   username: backup-check@example.com
+    #   password-from-env: SMTP_PASSWORD
+    #   from: backup-check@example.com
+    #   to: [ops@example.com]
+    on-success: false

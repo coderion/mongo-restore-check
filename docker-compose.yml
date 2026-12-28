@@ -1,0 +1,29 @@
+# Scheduled mode with Prometheus metrics on :8080/actuator/prometheus.
+# WARNING: mounting the Docker socket gives the container control over the host's Docker daemon.
+services:
+  mongo-restore-check:
+    image: coderion/mongo-restore-check
+    build: .
+    command: ["--mongo-restore-check.mode=scheduled"]
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      SPRING_CONFIG_ADDITIONAL_LOCATION: file:/config/application-example.yml   # must be a file; copy and adapt the example
+      BACKUP_TOKEN: ${BACKUP_TOKEN}
+      GCHAT_WEBHOOK: ${GCHAT_WEBHOOK:-}
+      SLACK_WEBHOOK: ${SLACK_WEBHOOK:-}
+      REPORT_WEBHOOK: ${REPORT_WEBHOOK:-}
+      REPORT_WEBHOOK_AUTH: ${REPORT_WEBHOOK_AUTH:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      # Downloaded backups are kept here during a run. The same path inside and outside the container is only needed
+      # with MONGO_RESTORE_CHECK_DOCKER_BACKUP_TRANSFER=mount.
+      MONGO_RESTORE_CHECK_DOCKER_WORK_DIR: /var/tmp/mongo-restore-check
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /var/tmp/mongo-restore-check:/var/tmp/mongo-restore-check
+      - ./examples/application-example.yml:/config/application-example.yml:ro
+      - reports:/reports
+    restart: unless-stopped
+
+volumes:
+  reports:

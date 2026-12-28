@@ -1,0 +1,17 @@
+# Checks the bundled sample backup. Run from the repository root.
+mongo-restore-check:
+  source:
+    type: local
+    path: ./examples/sample-backup
+    pattern: "sample.archive.gz"
+    checksum-suffix: .sha256
+  targets:
+    - image: mongo:8.0
+  checks:
+    - collection: shop.orders
+      min-documents: 500
+    - collection: shop.customers
+      filter: '{"email": {"$exists": false}}'
+      expect: "= 0"
+    - validate: true
+      indexes: ["shop.customers:customers_email", "shop.orders:orders_customer"]

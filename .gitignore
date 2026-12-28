@@ -1,0 +1,10 @@
+target/
+reports/
+*.archive
+*.archive.gz
+.idea/
+*.iml
+.vscode/
+.DS_Store
+.claude/
+!examples/sample-backup/sample.archive.gz
