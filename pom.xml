@@ -11,7 +11,7 @@
 
     <groupId>pl.coderion</groupId>
     <artifactId>mongo-restore-check</artifactId>
-    <version>1.0.0-SNAPSHOT</version>
+    <version>1.0.0</version>
     <name>mongo-restore-check</name>
     <description>Automatically restore your MongoDB backups in a throwaway Docker container and verify they actually work.</description>
     <url>https://github.com/coderion/mongo-restore-check</url>
