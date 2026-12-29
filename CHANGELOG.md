@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.3](https://github.com/coderion/mongo-restore-check/compare/v1.0.2...v1.0.3) (2026-12-29)
+
+
+### Bug Fixes
+
+* keep waiting for the exec tunnel to close on an interrupted thread ([e4f5c72](https://github.com/coderion/mongo-restore-check/commit/e4f5c72dd3685670310b847969663bc7b111c3fd))
+* keep waiting for the exec tunnel to close on an interrupted thread ([be859d0](https://github.com/coderion/mongo-restore-check/commit/be859d0883b7a338e1a153c199729f7c5ac72ea9))
+
 ## [1.0.2](https://github.com/coderion/mongo-restore-check/compare/v1.0.1...v1.0.2) (2026-12-29)
 
 
