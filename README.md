@@ -2,6 +2,9 @@
 
 Automatically restore your MongoDB backups in a throwaway Docker container and verify they actually work.
 
+[![build](https://github.com/coderion/mongo-restore-check/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/coderion/mongo-restore-check/actions/workflows/build.yml)
+[![Docker image version](https://img.shields.io/docker/v/coderion/mongo-restore-check?sort=semver&label=version)](https://hub.docker.com/r/coderion/mongo-restore-check/tags)
+[![Docker pulls](https://img.shields.io/docker/pulls/coderion/mongo-restore-check)](https://hub.docker.com/r/coderion/mongo-restore-check)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 > Untested backups are just hopes.
@@ -26,12 +29,12 @@ find out today instead of during the outage. It is the MongoDB sibling of
 
 ## Quick start
 
-Check that **one backup file in the current directory** restores. You need Docker (running). Until an image is
-published, build it from the repository:
+Check that **one backup file in the current directory** restores. You need Docker (running) and nothing else.
 
-```bash
-docker build -t coderion/mongo-restore-check .
-```
+**1. Go to the folder with your backup and run the check.** The image
+[`coderion/mongo-restore-check`](https://hub.docker.com/r/coderion/mongo-restore-check) is pulled from Docker Hub on
+the first run. Replace `mydb.archive.gz` with the file name and `mongo:8.0` with the MongoDB version you run in
+production.
 
 *Linux / WSL*
 
@@ -57,15 +60,34 @@ docker run --rm `
   coderion/mongo-restore-check
 ```
 
-Replace the file name, and `mongo:8.0` with the version you run in production. Without
-`MONGO_RESTORE_CHECK_SOURCE_PATTERN` the newest file in the folder is checked, whatever it is.
+Without `MONGO_RESTORE_CHECK_SOURCE_PATTERN` the newest file in the folder is checked, **whatever it is**: leave it out
+only when the folder holds nothing but backups (a newer `.sha256` or notes file would be restored, and fail).
+
+Docker keeps using an image it already has, so update it with `docker pull coderion/mongo-restore-check`.
+
+**2. Read the result.**
 
 * The last log line says `finished with status OK` (or `FAILED`).
-* Exit code: `0` = OK, `1` = the backup does not restore or a check failed, `2` = configuration or environment error.
-* `reports/latest.html` shows status, restore time, checks and all collections with document counts.
+* The exit code is the result: `0` = OK, `1` = the run failed (the backup does not restore, a check failed, or a target
+  could not be started, for example because of a mistyped image tag), `2` = configuration or environment error (for
+  example the tool cannot reach Docker). Show it with `echo $?` (Linux) or `$LASTEXITCODE` (PowerShell). If `docker run`
+  itself fails, the code is Docker's own.
+* Open `reports/latest.html` in a browser: status, restore time, checks and all collections with document counts. The
+  same data for scripts is in `reports/latest.json`.
 
-Supported backups: `mongodump --archive` (with or without `--gzip`) and the `mongodump --out` directory packed with tar.
-Details in [Configuration](docs/configuration.md#supported-backups).
+Good to know:
+
+* The first run downloads the `mongo` image, which can take a few minutes.
+* Your backup is mounted read-only and never modified. The MongoDB container and all temporary files are removed
+  afterwards, also after a failure.
+* Supported backups: `mongodump --archive` (with or without `--gzip`) and the `mongodump --out` directory packed with
+  tar. Details in [Configuration](docs/configuration.md#supported-backups).
+* With nothing else configured the check proves that the backup file is readable to the end, restores, and that the
+  restored collections match it (document counts; only their existence for `--oplog` backups). It cannot tell that an
+  interrupted `mongodump` saved only part of the data. To check that the backup contains the right data (expected
+  document counts, freshness, your own queries), see
+  [Configuration](docs/configuration.md#checks-what-must-be-true-after-the-restore).
+* On Linux the files in `reports/` belong to root (the container's user).
 
 ## Next steps
 

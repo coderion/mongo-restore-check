@@ -47,6 +47,7 @@ final class ExecTunnel implements AutoCloseable {
     private final ServerSocket server;
     private final Set<Closeable> open = ConcurrentHashMap.newKeySet();
     private boolean closed;
+    private Thread acceptor;
 
     private ExecTunnel(DockerClient docker, String containerId, ServerSocket server) {
         this.docker = docker;
@@ -57,7 +58,7 @@ final class ExecTunnel implements AutoCloseable {
     static ExecTunnel open(DockerClient docker, String containerId) throws IOException {
         var server = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"));
         var tunnel = new ExecTunnel(docker, containerId, server);
-        Thread.ofVirtual().name("exec-tunnel").start(tunnel::accept);
+        tunnel.acceptor = Thread.ofVirtual().name("exec-tunnel").start(tunnel::accept);
         return tunnel;
     }
 
@@ -194,8 +195,20 @@ final class ExecTunnel implements AutoCloseable {
         }
     }
 
+    /** Returns once nothing listens on the port any more. */
     @Override
-    public synchronized void close() {
+    public void close() {
+        closeAll();
+        // A server socket that is closed while a thread waits in accept() is released only when
+        // that thread leaves accept(). Waited for outside the lock, which track() needs.
+        try {
+            acceptor.join();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private synchronized void closeAll() {
         closed = true;
         closeQuietly(server);
         open.forEach(ExecTunnel::closeQuietly);
