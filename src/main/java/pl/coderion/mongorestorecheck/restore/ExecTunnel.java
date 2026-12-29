@@ -201,11 +201,24 @@ final class ExecTunnel implements AutoCloseable {
         closeAll();
         // A server socket that is closed while a thread waits in accept() is released only when
         // that thread leaves accept(). Waited for outside the lock, which track() needs.
-        try {
-            acceptor.join();
-        } catch (InterruptedException e) {
+        // An interrupt does not cut the wait short, it is passed on to the caller afterwards
+        boolean interrupted = false;
+        while (true) {
+            try {
+                acceptor.join();
+                break;
+            } catch (InterruptedException e) {
+                interrupted = true;
+            }
+        }
+        if (interrupted) {
             Thread.currentThread().interrupt();
         }
+    }
+
+    /** Whether the thread that accepts connections is still running. */
+    boolean accepting() {
+        return acceptor.isAlive();
     }
 
     private synchronized void closeAll() {
