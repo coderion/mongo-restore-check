@@ -68,9 +68,10 @@ Docker keeps using an image it already has, so update it with `docker pull coder
 **2. Read the result.**
 
 * The last log line says `finished with status OK` (or `FAILED`).
-* The exit code is the result: `0` = OK, `1` = the backup does not restore or a check failed, `2` = configuration or
-  environment error (for example Docker is not reachable). Show it with `echo $?` (Linux) or `$LASTEXITCODE`
-  (PowerShell).
+* The exit code is the result: `0` = OK, `1` = the run failed (the backup does not restore, a check failed, or a target
+  could not be started, for example because of a mistyped image tag), `2` = configuration or environment error (for
+  example the tool cannot reach Docker). Show it with `echo $?` (Linux) or `$LASTEXITCODE` (PowerShell). If `docker run`
+  itself fails, the code is Docker's own.
 * Open `reports/latest.html` in a browser: status, restore time, checks and all collections with document counts. The
   same data for scripts is in `reports/latest.json`.
 
@@ -81,8 +82,10 @@ Good to know:
   afterwards, also after a failure.
 * Supported backups: `mongodump --archive` (with or without `--gzip`) and the `mongodump --out` directory packed with
   tar. Details in [Configuration](docs/configuration.md#supported-backups).
-* With nothing else configured the check proves that the backup is complete, restores, and holds the documents that
-  are in it. To also check that it contains the right data (document counts, freshness, your own queries), see
+* With nothing else configured the check proves that the backup file is readable to the end, restores, and that the
+  restored collections match it (document counts; only their existence for `--oplog` backups). It cannot tell that an
+  interrupted `mongodump` saved only part of the data. To check that the backup contains the right data (expected
+  document counts, freshness, your own queries), see
   [Configuration](docs/configuration.md#checks-what-must-be-true-after-the-restore).
 * On Linux the files in `reports/` belong to root (the container's user).
 

@@ -59,9 +59,9 @@ mongo-restore-check:
     collection-documents: [clinic.patients, clinic.visits]
 ```
 
-Without any `checks` the run still proves that the backup is fresh, complete and **restores**, and that every
-collection stored in it exists afterwards with the same number of documents. Checks add "and it contains what it
-should".
+Without any `checks` the run still proves that the backup file is readable to the end and **restores**, and that every
+collection stored in it exists afterwards with the same number of documents (with an oplog only existence is checked).
+The age of the backup is checked only when `source.max-age` is set. Checks add "and it contains what it should".
 
 Durations are written `30s`, `15m`, `26h`, `7d`; sizes `500MB`, `20GB`.
 
