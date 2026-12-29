@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.0.2](https://github.com/coderion/mongo-restore-check/compare/v1.0.1...v1.0.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* remove known vulnerabilities from the Docker image ([bae36cd](https://github.com/coderion/mongo-restore-check/commit/bae36cdb42c2d9b89f6a8d51a8bda2dd93d7b9b1))
+* remove known vulnerabilities from the Docker image ([47dc8a5](https://github.com/coderion/mongo-restore-check/commit/47dc8a514c412ecd66b3d0a5a41634afe244761a))
+* update indirect age modules and fail the build if licences are missing ([e7979a8](https://github.com/coderion/mongo-restore-check/commit/e7979a861486dca89ea9a2b6af24d777ffca2d57))
+
 ## [1.0.1](https://github.com/coderion/mongo-restore-check/compare/v1.0.0...v1.0.1) (2026-12-29)
 
 
