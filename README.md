@@ -9,6 +9,8 @@ Automatically restore your MongoDB backups in a throwaway Docker container and v
 
 > Untested backups are just hopes.
 
+Looking for a similar tool for PostgreSQL? See [pg-restore-check](https://github.com/coderion/pg-restore-check).
+
 A backup job that exits with code 0 proves very little: the file may be truncated, stale, impossible to restore on the
 MongoDB version you run, or restorable but missing last week's data. `mongo-restore-check` restores the backup into a
 fresh MongoDB container, runs checks, and tells you the result (exit code, HTML/JSON report, metrics, alerts), so you
