@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.4](https://github.com/coderion/mongo-restore-check/compare/v1.0.3...v1.0.4) (2027-01-02)
+
+
+### Documentation
+
+* link to mongo-restore-check in README ([2e4d0e6](https://github.com/coderion/mongo-restore-check/commit/2e4d0e6ebadfd18dac28736a86b2da4f4162a3f5))
+
 ## [1.0.3](https://github.com/coderion/mongo-restore-check/compare/v1.0.2...v1.0.3) (2026-12-29)
 
 
